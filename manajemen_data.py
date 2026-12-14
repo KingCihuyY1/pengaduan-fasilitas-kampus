@@ -1,81 +1,47 @@
-"""manajemen_data.py - Class ManajemenLaporan (Developer 3).
-
-Mengelola kumpulan laporan. Data disimpan dalam dictionary Python
-dengan format {id_laporan: objek Laporan}.
-"""
-
-from model import STATUS_VALID
-
-
 class ManajemenLaporan:
-    """Pengelola data laporan: tambah, tampilkan, cari, ubah, hapus, filter."""
-
     def __init__(self):
-        self.data = {}  # {id_laporan: Laporan}
+        self.data = {}
 
-    # ---------- tambah ----------
-    def tambah_laporan(self, laporan):
-        """Tambah objek Laporan. ID tidak boleh duplikat."""
-        if laporan.id_laporan in self.data:
-            raise ValueError(
-                f"ID laporan '{laporan.id_laporan}' sudah digunakan."
-            )
-        self.data[laporan.id_laporan] = laporan
-
-    # ---------- tampilkan ----------
-    def semua_laporan(self):
-        """Mengembalikan list seluruh laporan."""
-        return list(self.data.values())
-
-    # ---------- cari ----------
     def cari_by_id(self, id_laporan):
-        """Mengembalikan objek Laporan atau None bila tidak ada."""
-        return self.data.get(str(id_laporan).strip().upper())
+        if id_laporan in self.data:
+            return self.data[id_laporan]
+        return None
 
-    def cari(self, kata_kunci):
-        """Cari berdasarkan ID (sama persis) atau lokasi (mengandung kata)."""
-        kunci = str(kata_kunci).strip().lower()
-        if not kunci:
-            return []
-        hasil = []
+    def tambah_laporan(self, laporan):
+        if laporan.id_laporan in self.data:
+            print("ID sudah digunakan.")
+        else:
+            self.data[laporan.id_laporan] = laporan
+            print("Laporan berhasil ditambahkan.")
+
+    def tampilkan_semua(self):
+        if len(self.data) == 0:
+            print("Belum ada laporan.")
         for laporan in self.data.values():
-            if (laporan.id_laporan.lower() == kunci
-                    or kunci in laporan.lokasi.lower()):
-                hasil.append(laporan)
-        return hasil
+            laporan.tampilkan()
 
-    # ---------- ubah ----------
-    def ubah_status(self, id_laporan, status_baru):
-        laporan = self._ambil(id_laporan)
-        laporan.ubah_status(status_baru)
-        return laporan
+    def cari(self, kata):
+        ditemukan = False
+        for laporan in self.data.values():
+            if kata.upper() == laporan.id_laporan or kata.lower() in laporan.lokasi.lower():
+                laporan.tampilkan()
+                ditemukan = True
+        if ditemukan == False:
+            print("Laporan tidak ditemukan.")
 
-    def ubah_data(self, id_laporan, **perubahan):
-        """perubahan: nama_pelapor, lokasi, fasilitas, deskripsi."""
-        laporan = self._ambil(id_laporan)
-        laporan.ubah_data(**perubahan)
-        return laporan
+    def ubah_status(self, laporan, status):
+        laporan.status = status
+        print("Status diubah menjadi", status)
 
-    # ---------- hapus ----------
     def hapus_laporan(self, id_laporan):
-        laporan = self._ambil(id_laporan)
-        del self.data[laporan.id_laporan]
-        return laporan
+        del self.data[id_laporan]
+        print("Laporan berhasil dihapus.")
 
-    # ---------- filter ----------
     def filter_status(self, status):
-        """Tampilkan laporan berdasarkan status."""
-        status = str(status).strip().capitalize()
-        if status not in STATUS_VALID:
-            raise ValueError(
-                "Status tidak valid. Pilih salah satu: "
-                + ", ".join(STATUS_VALID) + "."
-            )
-        return [l for l in self.data.values() if l.status == status]
-
-    # ---------- helper ----------
-    def _ambil(self, id_laporan):
-        laporan = self.cari_by_id(id_laporan)
-        if laporan is None:
-            raise KeyError(f"Laporan dengan ID '{id_laporan}' tidak ditemukan.")
-        return laporan
+        ditemukan = False
+        for laporan in self.data.values():
+            if laporan.status == status:
+                laporan.tampilkan()
+                ditemukan = True
+        if ditemukan == False:
+            print("Tidak ada laporan dengan status", status)

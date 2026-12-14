@@ -1,18 +1,11 @@
-"""menu.py - Class Menu / antarmuka console (Developer 4).
-
-Menghubungkan pilihan pengguna dengan fungsi ManajemenLaporan.
-"""
-
-from model import Laporan, STATUS_VALID
+from model import Laporan
 
 
 class Menu:
-    """Menu berbasis terminal."""
 
     def __init__(self, manajemen):
         self.manajemen = manajemen
 
-    # ---------- tampilan menu ----------
     def tampilkan_menu(self):
         print("\n" + "=" * 46)
         print(" PENGADUAN & LAYANAN FASILITAS KAMPUS")
@@ -28,119 +21,97 @@ class Menu:
         print("-" * 46)
 
     def jalankan(self):
-        aksi = {
-            "1": self.buat_laporan,
-            "2": self.tampilkan_laporan,
-            "3": self.cari_laporan,
-            "4": self.ubah_status,
-            "5": self.ubah_data,
-            "6": self.hapus_laporan,
-            "7": self.filter_status,
-        }
         while True:
             self.tampilkan_menu()
             pilihan = input("Pilih menu: ").strip()
-            if pilihan == "0":
-                print("Terima kasih. Program selesai.")
+
+            if pilihan == "1":
+                self.buat_laporan()
+            elif pilihan == "2":
+                self.manajemen.tampilkan_semua()
+            elif pilihan == "3":
+                kata = self.input_wajib("Masukkan ID atau lokasi: ")
+                self.manajemen.cari(kata)
+            elif pilihan == "4":
+                laporan = self.pilih_laporan()
+                if laporan != None:
+                    status = self.input_status()
+                    self.manajemen.ubah_status(laporan, status)
+            elif pilihan == "5":
+                self.ubah_data()
+            elif pilihan == "6":
+                self.hapus_laporan()
+            elif pilihan == "7":
+                status = self.input_status()
+                self.manajemen.filter_status(status)
+            elif pilihan == "0":
+                print("Program selesai.")
                 break
-            if pilihan in aksi:
-                aksi[pilihan]()
             else:
-                print("Pilihan tidak valid. Masukkan angka 0-7.")
+                print("Pilih angka 0 sampai 7.")
 
-    # ---------- helper ----------
-    @staticmethod
-    def _cetak_daftar(daftar):
-        if not daftar:
-            print("Data tidak ditemukan / belum ada.")
-            return
-        for i, laporan in enumerate(daftar, start=1):
-            print(f"\n[{i}]")
-            print(laporan)
+    def input_wajib(self, pesan):
+        isi = input(pesan).strip()
+        while isi == "":
+            print("Data tidak boleh kosong.")
+            isi = input(pesan).strip()
+        return isi
 
-    @staticmethod
-    def _input_id(pesan="ID laporan: "):
-        return input(pesan).strip().upper()
+    def input_status(self):
+        pilihan = ["Menunggu", "Diproses", "Selesai"]
+        print("Pilihan status: Menunggu, Diproses, Selesai")
+        status = input("Status: ").strip().capitalize()
+        while status not in pilihan:
+            print("Status tidak valid.")
+            status = input("Status: ").strip().capitalize()
+        return status
 
-    # ---------- aksi menu ----------
+    def pilih_laporan(self):
+        id_laporan = self.input_wajib("ID laporan: ").upper()
+        laporan = self.manajemen.cari_by_id(id_laporan)
+        if laporan == None:
+            print("Laporan tidak ditemukan.")
+        return laporan
+
     def buat_laporan(self):
-        print("\n--- Buat Laporan ---")
-        try:
-            laporan = Laporan(
-                self._input_id(),
-                input("Nama pelapor: "),
-                input("Lokasi: "),
-                input("Fasilitas (Wi-Fi/Proyektor/AC/Meja-Kursi/dll): "),
-                input("Deskripsi masalah: "),
-            )
-            self.manajemen.tambah_laporan(laporan)
-            print("Laporan berhasil ditambahkan (status: Menunggu).")
-        except ValueError as e:
-            print(f"Gagal: {e}")
+        id_laporan = self.input_wajib("ID laporan: ").upper()
+        if self.manajemen.cari_by_id(id_laporan) != None:
+            print("ID sudah digunakan.")
+            return
 
-    def tampilkan_laporan(self):
-        print("\n--- Semua Laporan ---")
-        self._cetak_daftar(self.manajemen.semua_laporan())
-
-    def cari_laporan(self):
-        print("\n--- Cari Laporan ---")
-        kata = input("Masukkan ID atau lokasi: ")
-        self._cetak_daftar(self.manajemen.cari(kata))
-
-    def ubah_status(self):
-        print("\n--- Ubah Status ---")
-        id_laporan = self._input_id()
-        print("Pilihan status:", ", ".join(STATUS_VALID))
-        status = input("Status baru: ")
-        try:
-            laporan = self.manajemen.ubah_status(id_laporan, status)
-            print(f"Status laporan {laporan.id_laporan} diubah menjadi "
-                  f"{laporan.status}.")
-        except (KeyError, ValueError) as e:
-            print(f"Gagal: {e.args[0]}")
+        nama = self.input_wajib("Nama pelapor: ")
+        lokasi = self.input_wajib("Lokasi: ")
+        fasilitas = self.input_wajib("Fasilitas: ")
+        deskripsi = self.input_wajib("Deskripsi masalah: ")
+        laporan = Laporan(id_laporan, nama, lokasi, fasilitas, deskripsi)
+        self.manajemen.tambah_laporan(laporan)
 
     def ubah_data(self):
-        print("\n--- Ubah Data Laporan ---")
-        id_laporan = self._input_id()
-        laporan = self.manajemen.cari_by_id(id_laporan)
-        if laporan is None:
-            print(f"Gagal: Laporan dengan ID '{id_laporan}' tidak ditemukan.")
+        laporan = self.pilih_laporan()
+        if laporan == None:
             return
-        print("Kosongkan (Enter) bila tidak ingin mengubah.")
-        isian = {
-            "nama_pelapor": input(f"Nama pelapor [{laporan.nama_pelapor}]: "),
-            "lokasi": input(f"Lokasi [{laporan.lokasi}]: "),
-            "fasilitas": input(f"Fasilitas [{laporan.fasilitas}]: "),
-            "deskripsi": input(f"Deskripsi [{laporan.deskripsi}]: "),
-        }
-        perubahan = {k: v for k, v in isian.items() if v.strip()}
-        if not perubahan:
+
+        laporan.tampilkan()
+        print("Tekan Enter untuk mempertahankan data lama.")
+        nama = input("Nama pelapor: ").strip()
+        lokasi = input("Lokasi: ").strip()
+        fasilitas = input("Fasilitas: ").strip()
+        deskripsi = input("Deskripsi masalah: ").strip()
+
+        if nama == "" and lokasi == "" and fasilitas == "" and deskripsi == "":
             print("Tidak ada data yang diubah.")
-            return
-        try:
-            self.manajemen.ubah_data(id_laporan, **perubahan)
-            print("Data laporan berhasil diubah.")
-        except ValueError as e:
-            print(f"Gagal: {e}")
+        else:
+            laporan.ubah_data(nama, lokasi, fasilitas, deskripsi)
+            print("Data berhasil diubah.")
 
     def hapus_laporan(self):
-        print("\n--- Hapus Laporan ---")
-        id_laporan = self._input_id()
-        if self.manajemen.cari_by_id(id_laporan) is None:
-            print(f"Gagal: Laporan dengan ID '{id_laporan}' tidak ditemukan.")
+        laporan = self.pilih_laporan()
+        if laporan == None:
             return
+
+        laporan.tampilkan()
         yakin = input("Yakin hapus? (y/n): ").strip().lower()
         if yakin == "y":
-            self.manajemen.hapus_laporan(id_laporan)
-            print("Laporan berhasil dihapus.")
+            self.manajemen.hapus_laporan(laporan.id_laporan)
         else:
             print("Penghapusan dibatalkan.")
-
-    def filter_status(self):
-        print("\n--- Filter Berdasarkan Status ---")
-        print("Pilihan status:", ", ".join(STATUS_VALID))
-        status = input("Status: ")
-        try:
-            self._cetak_daftar(self.manajemen.filter_status(status))
-        except ValueError as e:
-            print(f"Gagal: {e}")
